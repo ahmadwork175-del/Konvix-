@@ -36,3 +36,15 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## Project conventions
+
+Full design/theme spec lives in [project.md](project.md) — read it before touching styling, colors, or shared UI components.
+
+- **Folder structure.** Reusable primitives (Button, Modal, RichTextEditor, ...) in `components/common/`; shared app pieces (Sidebar, Header, ...) in `components/shared/`; components used by only one page in `components/page/<page>/`. Redux lives in `store/` (`index.js`, `<feature>Slice.js`, `StoreProvider.jsx`); framework-agnostic utilities in `lib/`. Don't dump unrelated files into one flat bucket.
+- **State = Redux Toolkit.** A feature slice per `store/<feature>Slice.js`. `StoreProvider` is mounted once in the dashboard layout, wrapped in `<Suspense fallback={null}>`, so state is shared across all dashboard routes. The Suspense wrapper is required because `configureStore` reads `Math.random()`, which this Next.js version's prerender rejects outside a Suspense boundary. Likewise, any client component reading a URL hook (`usePathname`, etc.) or `params` must sit inside a `<Suspense>` (see `PageTitle`, `ReviewButton`, the standalone review page).
+- **Theme** is NOT Redux — it's a `ThemeProvider` context + `localStorage` ([components/shared/ThemeProvider.jsx](components/shared/ThemeProvider.jsx)), because it must wrap the sidebar/header (outside the Redux provider) and persist across reloads. Palettes live in `lib/themes.js`; the provider applies `--color-primary`/`--color-secondary` as inline CSS vars.
+- **Research tags** are a `string[]`; tag de-dupe / match logic is in `lib/tags.js`. The standalone `/review/[id]` page lives OUTSIDE the `(dashboard)` group (no sidebar/header, opened in a new tab) and reads research from `localStorage` (mirrored there by `StoreProvider`), since a new tab can't see the in-memory Redux store.
+- **Test every change before moving on.** After any code change, run it (`npm run dev` / `npm run build`) and verify the affected page/behavior actually works before starting the next change.
+- **Write clean code.** Small, single-purpose components; no dead code or leftover scaffolding; consistent naming; reuse existing components/utilities instead of duplicating logic.
+- **Theme:** primary `#2B2D42`, secondary `#8D99AE`, defined as CSS variables / Tailwind utilities in `app/globals.css` — never hardcode these hex values in components. Buttons and inputs are modular components with `rounded-md` corners (see `project.md`).
